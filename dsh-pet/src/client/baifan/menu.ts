@@ -6,7 +6,7 @@
  * @module dsh-pet/src/client/baifan/menu
  */
 import { activityAssets } from './assets.ts';
-import { ACTIVITY, LABEL, OWNER } from './constants.ts';
+import { ACTIVITY, OWNER, label } from './constants.ts';
 import type { Show } from './show.ts';
 import type { Transport } from './transport.ts';
 
@@ -39,6 +39,8 @@ export interface MenuDeps {
 export function createMenu(deps: MenuDeps) {
   /** 上次尝试注册的时刻（`performance.now()`）；与 `retryMs` 比较决定要不要补。 */
   let registeredAt = 0;
+  /** 已注册成功的菜单文案；与当前语言的文案不一致时要重新注册（点击按文案回传）。 */
+  let registeredLabel: string | null = null;
   let disposed = false;
 
   /** 读一次页面内点击；服务缺失（老版本 dsh-pet）或 owner 还没进快照都返回 null。 */
@@ -58,13 +60,17 @@ export function createMenu(deps: MenuDeps) {
     const animations = (main as Record<string, unknown>).animations;
     if (!animations || typeof animations !== 'object') return;
     if ((animations as Record<string, unknown>)[ACTIVITY] === undefined) return;
+    const text = label();
     const r = await deps.transport.call(
       'POST',
       '/menu/item',
-      { owner: OWNER, labels: [LABEL], target: 'web' },
+      { owner: OWNER, labels: [text], target: 'web' },
       deps.signal,
     );
-    if (r.ok === true) registeredAt = performance.now();
+    if (r.ok === true) {
+      registeredAt = performance.now();
+      registeredLabel = text;
+    }
   }
 
   /** 一拍：读点击；owner 还不在快照里就按间隔补注册。 */
@@ -79,7 +85,12 @@ export function createMenu(deps: MenuDeps) {
       }
       return;
     }
-    const pet = marks[LABEL];
+    // 语言切换后文案变了：按新文案重新注册（同 owner 整体覆盖），旧文案的点击仍按旧键读出来。
+    if (registeredLabel !== null && registeredLabel !== label() && performance.now() - registeredAt > deps.retryMs) {
+      registeredAt = performance.now();
+      void ensureMenu().catch(() => {});
+    }
+    const pet = marks[registeredLabel ?? label()];
     if (typeof pet === 'string') void launch(pet);
   }
 

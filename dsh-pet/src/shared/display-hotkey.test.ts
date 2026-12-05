@@ -9,7 +9,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DISPLAY_HOTKEY_HINTS, DISPLAY_ORDER, displayOfHotkey } from './display-hotkey.ts';
+import { DISPLAY_ORDER, displayHotkeyHints, displayOfHotkey } from './display-hotkey.ts';
 import type { HotkeyEvent } from './hotkey.ts';
 
 /** 只造判据用到的字段，不需要真的 KeyboardEvent。 */
@@ -54,6 +54,6 @@ describe('displayOfHotkey —— 数字键到显示位置', () => {
 
   test('键帽文案与顺序同源', () => {
     assert.deepEqual(DISPLAY_ORDER, ['web', 'desktop', 'both', 'none']);
-    assert.deepEqual(DISPLAY_HOTKEY_HINTS, ['1 键', '2 键', '3 键', '4 键']);
+    assert.deepEqual(displayHotkeyHints(), ['1 键', '2 键', '3 键', '4 键']);
   });
 });

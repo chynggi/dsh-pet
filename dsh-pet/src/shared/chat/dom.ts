@@ -10,6 +10,7 @@ import { cameraIcon, micIcon, pictureIcon } from './icons.ts';
 import { CHAT_MESSAGE_LIMIT, isChatMessageTooLong } from './length.ts';
 import type { ChatAttachment } from './send.ts';
 import { CHAT_H_PAD, CHAT_INPUT_MIN_H, CHAT_MAX_W, CHAT_MIN_W } from './styles.ts';
+import { ut } from '../ui-text.ts';
 
 /** 提示自动收起的时间（ms）。 */
 const HINT_MS = 2200;
@@ -91,9 +92,9 @@ export function createChatDom(opts: { capture?: () => Promise<EncodedImage>; hea
 
   const input = document.createElement('textarea');
   input.className = 'dsh-pet-chat-input';
-  input.placeholder = '说点什么…';
-  input.setAttribute('aria-label', '桌宠对话消息');
-  input.title = '回车发送 · Shift + 回车换行';
+  input.placeholder = ut('chat.placeholder');
+  input.setAttribute('aria-label', ut('chat.inputAria'));
+  input.title = ut('chat.inputTitle');
   input.rows = 1;
 
   const limit = document.createElement('div');
@@ -101,7 +102,7 @@ export function createChatDom(opts: { capture?: () => Promise<EncodedImage>; hea
   limit.setAttribute('role', 'status');
   const validateLength = (): boolean => {
     const tooLong = isChatMessageTooLong(input.value);
-    const warning = tooLong ? `超过 ${CHAT_MESSAGE_LIMIT} 字。原文已保留，请删减或分段发送。` : '';
+    const warning = tooLong ? ut('chat.tooLong', { limit: CHAT_MESSAGE_LIMIT }) : '';
     if (limit.textContent !== warning) limit.textContent = warning;
     limit.hidden = !tooLong;
     if (tooLong) input.setAttribute('aria-invalid', 'true');
@@ -131,10 +132,10 @@ export function createChatDom(opts: { capture?: () => Promise<EncodedImage>; hea
     hintTimer = window.setTimeout(hideHint, HINT_MS);
   };
 
-  const pickBtn = iconButton('上传图片', pictureIcon());
-  const shotBtn = iconButton('截取当前屏幕', cameraIcon());
+  const pickBtn = iconButton(ut('chat.upload'), pictureIcon());
+  const shotBtn = iconButton(ut('chat.capture'), cameraIcon());
   const hearUrl = typeof opts.hearUrl === 'string' ? opts.hearUrl : '';
-  const micBtn = iconButton('按住说话', micIcon());
+  const micBtn = iconButton(ut('chat.hold'), micIcon());
   const fileInput = document.createElement('input');
   fileInput.type = 'file';
   fileInput.accept = IMAGE_ACCEPT;
@@ -144,13 +145,13 @@ export function createChatDom(opts: { capture?: () => Promise<EncodedImage>; hea
   attach.className = 'dsh-pet-chat-attach';
   const thumb = document.createElement('img');
   thumb.className = 'dsh-pet-chat-thumb';
-  thumb.alt = '已选图片';
+  thumb.alt = ut('chat.thumbAlt');
   const attachX = document.createElement('button');
   attachX.type = 'button';
   attachX.className = 'dsh-pet-chat-attach-x';
   attachX.textContent = '✕';
-  attachX.title = '移除图片';
-  attachX.setAttribute('aria-label', '移除图片');
+  attachX.title = ut('chat.removeImage');
+  attachX.setAttribute('aria-label', ut('chat.removeImage'));
   attach.append(thumb, attachX);
 
   const actions = document.createElement('div');
@@ -181,7 +182,7 @@ export function createChatDom(opts: { capture?: () => Promise<EncodedImage>; hea
   };
   const setImageFile = async (file: File): Promise<boolean> => {
     if (!isImageFile(file)) {
-      flash('只支持 PNG / JPEG / WebP / GIF');
+      flash(ut('chat.badImageType'));
       return false;
     }
     encoding = true;
@@ -189,7 +190,7 @@ export function createChatDom(opts: { capture?: () => Promise<EncodedImage>; hea
     try {
       return applyEncoded(await encodeImageFile(file));
     } catch (e) {
-      flash('读图失败：' + (e instanceof Error ? e.message : String(e)));
+      flash(ut('chat.readImageFailed', { message: e instanceof Error ? e.message : String(e) }));
       return false;
     } finally {
       encoding = false;
@@ -220,14 +221,14 @@ export function createChatDom(opts: { capture?: () => Promise<EncodedImage>; hea
       shotBtn.disabled = true;
       void capture()
         .then((encoded) => applyEncoded(encoded))
-        .catch((e) => flash('截屏失败：' + (e instanceof Error ? e.message : String(e))))
+        .catch((e) => flash(ut('chat.captureFailed', { message: e instanceof Error ? e.message : String(e) })))
         .finally(() => {
           capturing = false;
           shotBtn.disabled = false;
         });
     });
   } else {
-    shotBtn.addEventListener('click', () => flash('当前环境不支持截屏，先用上传试试'));
+    shotBtn.addEventListener('click', () => flash(ut('chat.captureUnsupportedTry')));
   }
 
   // 按住说话：状态机、录音与结果落点都在 chat/hear-control，这里只把元素与提示行交过去。

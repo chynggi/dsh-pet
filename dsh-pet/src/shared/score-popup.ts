@@ -5,6 +5,7 @@
  * @module dsh-pet/src/shared/score-popup
  */
 import { clickScore, SCORE_MIN_SPEED } from './score.ts';
+import { ut } from './ui-text.ts';
 
 /** 弹窗展示时长（ms）：积分反馈比气泡（10s）短，够读即可。 */
 export const SCORE_POPUP_DURATION_MS = 2200;
@@ -140,7 +141,7 @@ export function mountScorePopup(opts: {
   val.textContent = '+' + opts.score;
   const sub = document.createElement('div');
   sub.className = 'dsh-pet-score-sub';
-  sub.textContent = '速度 ' + Math.round(opts.speed) + ' · 大小 ' + Math.round(opts.size);
+  sub.textContent = ut('score.sub', { speed: Math.round(opts.speed), size: Math.round(opts.size) });
   root.appendChild(val);
   root.appendChild(sub);
   document.body.appendChild(root);

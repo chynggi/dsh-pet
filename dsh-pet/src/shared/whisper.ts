@@ -1,4 +1,5 @@
 import { ROUTE_PATH } from './constants.ts';
+import { ut } from './ui-text.ts';
 /**
  * 碎碎念的展示视图：文本 → 气泡行数据，以及配图节点与样式。
  * 不负责取数、生成与失败判定——宿主半侧生成后写进 /state 的 pets.<id>.say，两端只从轮询状态读。
@@ -20,8 +21,10 @@ export function whisperBubbleView(state: WhisperState): WhisperBubbleRow[] {
   if (state.ok) return [{ role: 'label', text: state.text }];
   const msg =
     state.reason === 'provider-missing'
-      ? '当前对话未配置模型，碎碎念不可用'
-      : '碎碎念生成失败' + (state.message ? '：' + state.message : '');
+      ? ut('whisper.noModel')
+      : state.message
+        ? ut('whisper.failedWith', { message: state.message })
+        : ut('whisper.failed');
   return [{ role: 'label', text: msg }];
 }
 

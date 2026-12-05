@@ -5,10 +5,11 @@
  * 必须始终成立：同一份输入必得同一棵树，层级顺序稳定。
  * @module dsh-pet/src/shared/menu/tree
  */
-import { DISPLAY_HOTKEY_HINTS, DISPLAY_ORDER } from '../display-hotkey.ts';
+import { DISPLAY_ORDER, displayHotkeyHints } from '../display-hotkey.ts';
 import { type Animations, type Category, type PetDisplay } from '../types.ts';
 import { MENU_LABELS } from './catalog.ts';
 import type { MenuBranch, MenuLeaf, MenuMoreItem, MenuNode } from './types.ts';
+import { lazyLabels, ut } from '../ui-text.ts';
 
 /** 睡着时仍然放行的菜单动作：维护类、「叫醒它」本身，以及第三方菜单项。
  *  第三方要做什么由它自己决定——真去驱动宠物时会带占用锁调接口，宿主闸门在那一层再判
@@ -20,12 +21,12 @@ export const isSleepAllowedAction = (action: string | undefined): boolean =>
   action !== undefined && SLEEP_ALLOWED_ACTIONS.includes(action);
 
 /** 四个显示位置的菜单文案；键是 {@link DISPLAY_ORDER} 的元素，顺序以那边为准。 */
-const DISPLAY_LABELS: Readonly<Record<PetDisplay, string>> = {
-  web: '仅网页',
-  desktop: '仅桌面',
-  both: '两者',
-  none: '都不',
-};
+const DISPLAY_LABELS: Readonly<Record<PetDisplay, string>> = lazyLabels({
+  web: 'display.web',
+  desktop: 'display.desktop',
+  both: 'display.both',
+  none: 'display.none',
+});
 
 /** 「显示位置」子菜单：两端注入同一份，文案与设置页的显示位置下拉框一致。
  *  两端各写一份必然漂移，而这一项语义对称：桌面端用它把宠物送走，浏览器端用它送到桌面。
@@ -38,12 +39,9 @@ export const displayMenuBranch = (): MenuBranch => ({
     label: DISPLAY_LABELS[display],
     action: 'set-display',
     display,
-    hint: DISPLAY_HOTKEY_HINTS[index],
+    hint: displayHotkeyHints()[index],
   })),
 });
-
-/** 第三方菜单项统一收在这个一级菜单下（宿主自己的菜单项不进这里）。 */
-export const MORE_MENU_LABEL = MENU_LABELS.more;
 
 /** 从 /state 的 sections.menu.data 里读出本端要显示的第三方菜单项。
  *  target 等于本端身份或 both 才收；target 缺失或不认识时按 both 处理——老宿主没有这个字段，
@@ -95,15 +93,15 @@ export function buildMoreBranch(items: readonly MenuMoreItem[]): MenuBranch | nu
     }
     branch.children.push({ label: item.label, action: 'third-party', owner: item.owner });
   }
-  return children.length > 0 ? { id: 'more', label: MORE_MENU_LABEL, children } : null;
+  return children.length > 0 ? { id: 'more', label: MENU_LABELS.more, children } : null;
 }
 
 /** 事件名 → 分类标签（无映射时用事件名本身）。 */
-const EVENT_LABELS: Record<string, string> = {
-  balance: '余额档位',
-  whisper: '碎碎念',
-  workStatus: '工作状态',
-};
+const EVENT_LABELS: Readonly<Record<string, string>> = lazyLabels({
+  balance: 'menu.event.balance',
+  whisper: 'menu.event.whisper',
+  workStatus: 'menu.event.workStatus',
+});
 
 /** 把动画名包成叶子。 */
 export const leaf = (anim: string): MenuLeaf => ({ label: anim, anim });
@@ -112,11 +110,11 @@ export const leaf = (anim: string): MenuLeaf => ({ label: anim, anim });
 export function buildMenuTree(animations: Animations): MenuNode[] {
   const groups: MenuNode[] = [];
   const pools: Array<[string, string[]]> = [
-    ['待机', animations.idle],
-    ['转向', animations.turn],
-    ['拖拽', animations.drag],
-    ['点击回应', animations.clicks],
-    ['移动', animations.moves.actions.map((m) => m.name)],
+    [ut('menu.pool.idle'), animations.idle],
+    [ut('menu.pool.turn'), animations.turn],
+    [ut('menu.pool.drag'), animations.drag],
+    [ut('menu.pool.clicks'), animations.clicks],
+    [ut('menu.pool.moves'), animations.moves.actions.map((m) => m.name)],
   ];
   for (const [label, pool] of pools) {
     if (pool.length) groups.push({ label, children: pool.map(leaf) });

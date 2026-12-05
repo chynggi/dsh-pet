@@ -34,3 +34,4 @@ export * from './todo/index.ts';
 export * from './tooltip.ts';
 export * from './voice.ts';
 export * from './i18n.ts';
+export * from './ui-text.ts';

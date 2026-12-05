@@ -9,9 +9,10 @@
  */
 import { monthCells } from './calendar.ts';
 import { dueLabel, formatDateTimeLocal } from './format.ts';
+import { ut } from '../ui-text.ts';
 
-/** 周一为一周首日，与国内日历习惯一致。 */
-const WEEK_HEAD = ['一', '二', '三', '四', '五', '六', '日'] as const;
+/** 周一为一周首日：表头文案按当前语言取（ui-text 的 todo.weekHead，逗号分隔）。 */
+const weekHead = (): string[] => ut('todo.weekHead').split(',');
 
 /** 分钟档位：与提醒的最短间隔一致，避免选出提醒策略分辨不出的时刻。 */
 const MINUTE_STEP = 5;
@@ -91,27 +92,27 @@ function makeButton(className: string, text?: string): HTMLButtonElement {
 
 /** 建整个选择器的 DOM（尚未挂进文档）。 */
 function buildPickerDom(): PickerDom {
-  const el = makeButton('dsh-pet-todo-due', '无期限');
+  const el = makeButton('dsh-pet-todo-due', ut('todo.undated'));
   el.setAttribute('aria-haspopup', 'dialog');
   el.setAttribute('aria-expanded', 'false');
-  el.setAttribute('aria-label', '提醒时间（可选）');
+  el.setAttribute('aria-label', ut('todo.dueAria'));
 
   const calendar = make('div', 'dsh-pet-todo-cal');
   calendar.setAttribute('role', 'dialog');
-  calendar.setAttribute('aria-label', '选择提醒时间');
+  calendar.setAttribute('aria-label', ut('todo.calendarAria'));
 
   const head = make('div', 'dsh-pet-todo-cal-head');
   const prev = makeButton('dsh-pet-todo-cal-nav', '‹');
   prev.dataset.act = 'prev';
-  prev.setAttribute('aria-label', '上个月');
+  prev.setAttribute('aria-label', ut('todo.prevMonth'));
   const title = make('span', 'dsh-pet-todo-cal-title');
   const next = makeButton('dsh-pet-todo-cal-nav', '›');
   next.dataset.act = 'next';
-  next.setAttribute('aria-label', '下个月');
+  next.setAttribute('aria-label', ut('todo.nextMonth'));
   head.append(prev, title, next);
 
   const week = make('div', 'dsh-pet-todo-cal-week');
-  for (const name of WEEK_HEAD) {
+  for (const name of weekHead()) {
     const cell = make('span', '');
     cell.textContent = name;
     week.appendChild(cell);
@@ -119,20 +120,20 @@ function buildPickerDom(): PickerDom {
   const grid = make('div', 'dsh-pet-todo-cal-grid');
 
   const foot = make('div', 'dsh-pet-todo-cal-foot');
-  const today = makeButton('dsh-pet-todo-cal-act', '今天');
+  const today = makeButton('dsh-pet-todo-cal-act', ut('todo.today'));
   today.dataset.act = 'today';
-  const clear = makeButton('dsh-pet-todo-cal-act', '清除');
+  const clear = makeButton('dsh-pet-todo-cal-act', ut('todo.clear'));
   clear.dataset.act = 'clear';
   const grow = make('span', 'dsh-pet-todo-cal-grow');
   const hourChip = makeButton('dsh-pet-todo-cal-chip', '09');
   hourChip.dataset.act = 'hour';
-  hourChip.setAttribute('aria-label', '选择小时');
+  hourChip.setAttribute('aria-label', ut('todo.pickHour'));
   const colon = make('span', 'dsh-pet-todo-cal-colon');
   colon.textContent = ':';
   const minuteChip = makeButton('dsh-pet-todo-cal-chip', '00');
   minuteChip.dataset.act = 'minute';
-  minuteChip.setAttribute('aria-label', '选择分钟');
-  const done = makeButton('dsh-pet-todo-cal-act', '完成');
+  minuteChip.setAttribute('aria-label', ut('todo.pickMinute'));
+  const done = makeButton('dsh-pet-todo-cal-act', ut('todo.done'));
   done.dataset.act = 'done';
   foot.append(today, clear, grow, hourChip, colon, minuteChip, done);
 
@@ -169,7 +170,7 @@ function renderDays(dom: PickerDom, state: PickerState): void {
     button.classList.toggle('is-out', cell.out);
     button.classList.toggle('is-today', sameDay(today, date));
     button.dataset.ts = String(date.getTime());
-    button.setAttribute('aria-label', `${date.getMonth() + 1}月${date.getDate()}日`);
+    button.setAttribute('aria-label', ut('todo.dayAria', { month: date.getMonth() + 1, day: date.getDate() }));
     dom.grid.appendChild(button);
   }
 }
@@ -182,7 +183,7 @@ function renderNumbers(dom: PickerDom, state: PickerState): void {
   for (let value = 0; value < count; value += step) {
     const button = cellButton(pad2(value), (isHour ? state.hour : state.minute) === value);
     button.dataset.num = String(value);
-    button.setAttribute('aria-label', `${value} ${isHour ? '时' : '分'}`);
+    button.setAttribute('aria-label', ut(isHour ? 'todo.hourUnit' : 'todo.minuteUnit', { value }));
     dom.grid.appendChild(button);
   }
 }
@@ -190,7 +191,7 @@ function renderNumbers(dom: PickerDom, state: PickerState): void {
 /** 同步按钮文案、时分标签与当前网格的标题。 */
 function syncPicker(dom: PickerDom, state: PickerState): void {
   const ms = dueMs(state);
-  dom.el.textContent = ms === null ? '无期限' : dueLabel(ms, Date.now());
+  dom.el.textContent = ms === null ? ut('todo.undated') : dueLabel(ms, Date.now());
   dom.el.classList.toggle('is-set', ms !== null);
   dom.hourChip.textContent = pad2(state.hour);
   dom.minuteChip.textContent = pad2(state.minute);
@@ -202,10 +203,10 @@ function syncPicker(dom: PickerDom, state: PickerState): void {
 function renderPicker(dom: PickerDom, state: PickerState): void {
   const day = state.mode === 'day';
   dom.title.textContent = day
-    ? `${state.view.getFullYear()}年${state.view.getMonth() + 1}月`
+    ? ut('todo.monthTitle', { year: state.view.getFullYear(), month: state.view.getMonth() + 1 })
     : state.mode === 'hour'
-      ? '选择小时'
-      : '选择分钟';
+      ? ut('todo.pickHour')
+      : ut('todo.pickMinute');
   dom.prev.hidden = !day;
   dom.next.hidden = !day;
   dom.grid.className = 'dsh-pet-todo-cal-grid is-' + state.mode;

@@ -5,6 +5,7 @@
  * 地址在 ./assets 里按「素材根 + 动画名」拼，与本插件其他动画同一条路。
  * @module dsh-pet/src/client/baifan/constants
  */
+import { ut } from '../../shared/ui-text.ts';
 
 /** 接口基址（与页面同源）。 */
 export const ROUTE = '/dsh-pet-7340';
@@ -12,8 +13,8 @@ export const ROUTE = '/dsh-pet-7340';
 /** 菜单 owner：与原扩展同名，装过老扩展的用户升级后不会多出一份重复项。 */
 export const OWNER = 'dsh-pet-baifan';
 
-/** 菜单项文案；宿主按文案回传点击，属于协议的一部分。 */
-export const LABEL = '吃白饭';
+/** 菜单项文案（按当前语言）；宿主按文案回传点击，属于协议的一部分——语言变了要重新注册，见 menu.ts。 */
+export const label = (): string => ut('baifan.label');
 
 /** 玩法 id：对应配置里的 animations.<id>。 */
 export const ACTIVITY = 'baifan';
@@ -64,15 +65,31 @@ export const CFG = {
 } as const;
 
 /** 台词池：只在合适的节拍上说一句，其余时间闭嘴，否则气泡会糊在演出上。 */
-export const LINES = {
-  start: ['开饭了——', '白饭时间到！', '饿了饿了饿了'],
-  down: ['等我下去……', '下面有饭香', '让一让，我下去了'],
-  expect: ['饭呢？饭呢？', '快点快点', '……还没好吗'],
-  drop: ['掉下来了！', '接住！', '来了来了'],
-  bowl: ['碗饭最香', '这个碗我要了', '再来一碗'],
-  ball: ['饭团饭团', '一口一个', '捏得刚好'],
-  full: ['嗝——还能吃！', '这点不够塞牙缝', '再来十份'],
-} as const;
+export const LINES: Readonly<
+  Record<'start' | 'down' | 'expect' | 'drop' | 'bowl' | 'ball' | 'full', readonly string[]>
+> = {
+  get start() {
+    return ut('baifan.lines.start').split('|');
+  },
+  get down() {
+    return ut('baifan.lines.down').split('|');
+  },
+  get expect() {
+    return ut('baifan.lines.expect').split('|');
+  },
+  get drop() {
+    return ut('baifan.lines.drop').split('|');
+  },
+  get bowl() {
+    return ut('baifan.lines.bowl').split('|');
+  },
+  get ball() {
+    return ut('baifan.lines.ball').split('|');
+  },
+  get full() {
+    return ut('baifan.lines.full').split('|');
+  },
+};
 
 /** 样式表去重标记（与 dsh-pet 的 data-plugin-css 约定一致）。 */
 export const STYLE_TAG = 'dsh-pet-baifan/baifan.css';

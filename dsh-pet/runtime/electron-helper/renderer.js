@@ -12,7 +12,7 @@
 function showError(message) {
   console.error('[dsh-pet] ' + message);
   window.__dshPetDebug.configOk = false;
-  errorEl.textContent = 'dsh-pet 配置错误：' + message;
+  errorEl.textContent = S.ut('desktop.configError', { message });
   errorEl.classList.add('visible');
 }
 function hideError() {
@@ -101,7 +101,7 @@ async function boot() {
     for (const s of sprites) s.playIdle();
     startLoops();
   } catch (e) {
-    const msg = '配置加载失败：' + (e && e.message ? String(e.message) : String(e));
+    const msg = S.ut('desktop.configLoadFailed', { message: e && e.message ? String(e.message) : String(e) });
     // 首次失败先静默（多半是启动竞态，见 bootFailures 的说明），下一次 5s 重试仍失败才报。
     bootFailures += 1;
     if (bootFailures > 1) showError(msg);

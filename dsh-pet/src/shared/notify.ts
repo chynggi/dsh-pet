@@ -7,6 +7,7 @@
  * 纯函数无副作用：帧形状不匹配或不认识的类型一律返回 null，不弹也不报错。
  * @module dsh-pet/src/shared/notify
  */
+import { ut } from './ui-text.ts';
 /** 通知图标文件名（不含扩展名）；浏览器半侧拼完整 URL：/dsh-pet-7340/pic/<name>.png。 */
 export const NOTIFY_ICONS = {
   done: 'notify-done',
@@ -243,7 +244,7 @@ function bodyOfReply(text: string): string {
   const plain = plainText(text);
   const body = plain.replace(FILLER_OPENING, '') || plain;
   const first = firstSentence(body);
-  return clip(Array.from(first).length < MIN_BODY ? body : first) || '回合已完成';
+  return clip(Array.from(first).length < MIN_BODY ? body : first) || ut('notify.done');
 }
 
 /** 通知帧：宿主半侧转发过来的一条 DSH 事件。 */
@@ -292,15 +293,15 @@ export function frameToToast(
       if (kind === 'error') {
         const message = collapse(ev.data?.reason?.error?.message ?? '');
         return {
-          title: titleOf(sessionTitle, '生成失败'),
-          body: message ? clip(`生成失败：${message}`) : '生成失败',
+          title: titleOf(sessionTitle, ut('notify.failed')),
+          body: message ? clip(ut('notify.failedWith', { message })) : ut('notify.failed'),
           icon: NOTIFY_ICONS.error,
         };
       }
       if (kind === 'max-tokens')
         return {
-          title: titleOf(sessionTitle, '输出被截断'),
-          body: '已达到输出 token 上限',
+          title: titleOf(sessionTitle, ut('notify.truncated')),
+          body: ut('notify.truncatedBody'),
           icon: NOTIFY_ICONS.truncated,
         };
       // aborted（用户/父代理取消）、interrupted（崩溃恢复）等：不弹
@@ -309,10 +310,14 @@ export function frameToToast(
     case 'approval/requested': {
       const toolName = collapse(frame.toolName);
       const reason = collapse(frame.reason);
-      const detail = toolName ? `工具「${toolName}」${reason ? `：${reason}` : ''}` : reason;
+      const detail = toolName
+        ? reason
+          ? ut('notify.toolWith', { tool: toolName, reason })
+          : ut('notify.tool', { tool: toolName })
+        : reason;
       return {
-        title: titleOf(sessionTitle, '正在申请权限'),
-        body: detail ? clip(`需要批准：${detail}`) : '需要你批准',
+        title: titleOf(sessionTitle, ut('notify.approvalTitle')),
+        body: detail ? clip(ut('notify.approvalWith', { detail })) : ut('notify.approval'),
         icon: NOTIFY_ICONS.approval,
       };
     }
@@ -321,14 +326,14 @@ export function frameToToast(
         (Array.isArray(frame.questions) && (frame.questions as Array<{ question?: string }>)[0]?.question) || '';
       const plain = plainText(question);
       return {
-        title: titleOf(sessionTitle, '模型在等你回答'),
-        body: plain ? clip(`待回答：${plain}`) : '需要你回答',
+        title: titleOf(sessionTitle, ut('notify.questionTitle')),
+        body: plain ? clip(ut('notify.questionWith', { text: plain })) : ut('notify.question'),
         icon: NOTIFY_ICONS.question,
       };
     }
     case 'host/agent-error': {
       return {
-        title: '生成失败',
+        title: ut('notify.failed'),
         body: clip(typeof frame.message === 'string' ? frame.message : ''),
         icon: NOTIFY_ICONS.error,
       };

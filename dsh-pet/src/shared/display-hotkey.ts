@@ -8,12 +8,14 @@
 import { isBareKey } from './hotkey.ts';
 import type { HotkeyEvent } from './hotkey.ts';
 import type { PetDisplay } from './types.ts';
+import { hotkeyHint } from './ui-text.ts';
 
 /** 数字键对应的显示位置，下标从 1 起；改顺序等于改快捷键，必须同步菜单。 */
 export const DISPLAY_ORDER = ['web', 'desktop', 'both', 'none'] as const satisfies readonly PetDisplay[];
 
 /** 菜单项右侧的键帽文案；下标与 {@link DISPLAY_ORDER} 对齐。 */
-export const DISPLAY_HOTKEY_HINTS: readonly string[] = DISPLAY_ORDER.map((_, index) => String(index + 1) + ' 键');
+export const displayHotkeyHints = (): readonly string[] =>
+  DISPLAY_ORDER.map((_, index) => hotkeyHint(String(index + 1)));
 
 /**
  * 这次按键该切到哪个显示位置。

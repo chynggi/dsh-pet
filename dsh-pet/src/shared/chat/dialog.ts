@@ -12,6 +12,7 @@ import type { EncodedImage } from './encode.ts';
 import { chatDialogBounds, chatDialogPosition, type ChatAnchor, type ChatClampRect } from './layout.ts';
 import { sendChat, type ChatAttachment } from './send.ts';
 import { injectChatCss } from './styles.ts';
+import { ut } from '../ui-text.ts';
 
 /** 对话弹窗挂载句柄。 */
 export interface ChatDialogMount {
@@ -76,7 +77,7 @@ function bindSend(binding: SendBinding): void {
   const doSend = (): void => {
     if (binding.isClosed() || sending) return;
     if (binding.isEncoding()) {
-      binding.notify('图片还在处理，稍等一下');
+      binding.notify(ut('chat.imagePending'));
       return;
     }
     const text = binding.input.value.trim();
@@ -88,12 +89,12 @@ function bindSend(binding: SendBinding): void {
       .then((state) => {
         if (state.ok) binding.onOk();
         else {
-          binding.err.textContent = '对话失败：' + (state.message ?? state.reason);
+          binding.err.textContent = ut('chat.failed', { message: state.message ?? state.reason });
           binding.err.style.display = 'block';
         }
       })
       .catch((e) => {
-        binding.err.textContent = '对话异常：' + String(e && e.message ? e.message : e);
+        binding.err.textContent = ut('chat.error', { message: String(e && e.message ? e.message : e) });
         binding.err.style.display = 'block';
       })
       .finally(() => {

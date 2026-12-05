@@ -20,6 +20,7 @@ import { createHistoryActions, createSendActions, createShellActions } from './a
 import { createChatEffects } from './effects.ts';
 import type { ChatPanelRuntime } from './runtime.ts';
 import type { ChatPanelState, DraftKeyEvent, PanelData } from './types.ts';
+import { ut } from '../../shared/ui-text.ts';
 
 /** 首屏与每次「加载更早」放出的轮数。 */
 const PAGE_ROUNDS = 10;
@@ -102,7 +103,7 @@ export function createPetChatState(rt: ChatPanelRuntime): () => ChatPanelState {
       ...shell,
       rounds,
       hasOlder: allRounds.length > rounds.length,
-      petName: pet?.name || '宠',
+      petName: pet?.name || ut('chat.petFallbackName'),
       assetRoot: pet?.assetRoot ?? '',
       memoryRounds,
       hasMemoryLine: memoryBoundaryIndex(allRounds.length, memoryRounds) !== null,

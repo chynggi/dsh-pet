@@ -6,7 +6,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { TODO_HOTKEY_HINT, isTodoHotkey } from './hotkey.ts';
+import { isTodoHotkey, todoHotkeyHint } from './hotkey.ts';
 import type { HotkeyEvent } from '../hotkey.ts';
 
 /** 一个最小的键盘事件替身。 */
@@ -35,6 +35,6 @@ describe('isTodoHotkey —— 裸按 D 才开关面板', () => {
   });
 
   test('菜单提示与按键说的是同一个键', () => {
-    assert.ok(TODO_HOTKEY_HINT.startsWith('D'), `提示应写明 D，实得 ${TODO_HOTKEY_HINT}`);
+    assert.ok(todoHotkeyHint().startsWith('D'), `提示应写明 D，实得 ${todoHotkeyHint()}`);
   });
 });

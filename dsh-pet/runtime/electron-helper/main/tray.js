@@ -10,6 +10,15 @@
 const path = require('node:path');
 const autostart = require('./autostart.js');
 
+/** 托盘文案：主进程拿不到渲染端的 PetShared，这里自带一份与 shared/ui-text 同规则的小字典（zh / ko）。 */
+const TRAY_TEXT = {
+  zh: { autostart: '开机自启', quit: '退出', tooltip: 'dsh-pet 桌面宠物' },
+  ko: { autostart: '시작 시 자동 실행', quit: '종료', tooltip: 'dsh-pet 데스크톱 펫' },
+};
+
+/** 语言 id → 托盘字典的键：ko 系为 ko，其余回落 zh（与 shared/i18n 的 normalizeLang 同规则）。 */
+const trayLang = (id) => (typeof id === 'string' && /^ko(?:$|[-_])/i.test(id.trim()) ? 'ko' : 'zh');
+
 /**
  * 造托盘能力。
  *
@@ -45,6 +54,23 @@ function createTray({
     display === 'both' ? 'web' : display === 'web' ? 'both' : display === 'desktop' ? 'none' : 'desktop';
 
   let tray = null;
+  /** 托盘当前用的文案（建菜单时按宿主 /state 的 sections.locale 定，没有就按系统语言）。 */
+  let text = TRAY_TEXT.zh;
+
+  /** 读宿主记着的界面语言；宿主没收到过上报（或读失败）时按 Electron 的系统语言。 */
+  async function readTrayText() {
+    let lang;
+    try {
+      const resp = await hostRequest('GET', petRoute + '/state');
+      const state = JSON.parse(resp.body || '{}');
+      const data = state && state.sections && state.sections.locale ? state.sections.locale.data : null;
+      if (data && typeof data.lang === 'string') lang = data.lang;
+    } catch {
+      // 读不到就按系统语言
+    }
+    if (lang === undefined && app && typeof app.getLocale === 'function') lang = app.getLocale();
+    return TRAY_TEXT[trayLang(lang)];
+  }
 
   /** 写回某只宠物的 display：宿主写完配置会重启本进程，响应可能永远不回（同 sprite.js 的 setPetDisplay） */
   function traySetPetDisplay(id, display) {
@@ -129,6 +155,7 @@ function createTray({
    * 勾选状态得靠这里重读一次刷新，否则菜单和配置对不上。
    */
   async function buildMenu() {
+    text = await readTrayText();
     const resp = await hostRequest('GET', petRoute + '/config');
     const merged = JSON.parse(resp.body || '{}');
     // 托盘开关（main 条目的 trayEnabled）：只有显式 false 才不建，缺失或写坏时保持建，
@@ -168,14 +195,14 @@ function createTray({
       ...(canAutostart
         ? [
             {
-              label: '开机自启',
+              label: text.autostart,
               type: 'checkbox',
               checked: isAutostartOn(),
               click: () => void toggleAutostart(),
             },
           ]
         : []),
-      ...(canQuit ? [{ label: '退出', click: quitApp }] : []),
+      ...(canQuit ? [{ label: text.quit, click: quitApp }] : []),
     ];
     return Menu.buildFromTemplate([
       ...pets.map((pet) => ({
@@ -201,7 +228,7 @@ function createTray({
       const menu = await buildMenu();
       if (menu === null) return;
       tray = new Tray(trayIcon());
-      tray.setToolTip('dsh-pet 桌面宠物');
+      tray.setToolTip(text.tooltip);
       tray.setContextMenu(menu);
       // Windows 上 setContextMenu 只接管右键，左键默认什么都不做（macOS 相反：左键即弹菜单）
       if (platform.leftClickPopsMenu) tray.on('click', () => tray.popUpContextMenu());

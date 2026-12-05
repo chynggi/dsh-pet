@@ -8,6 +8,7 @@
  * @module dsh-pet/src/shared/chat/encode
  */
 import { type PetImageMediaType, imageMediaTypeOf } from './image-pick.ts';
+import { ut } from '../ui-text.ts';
 
 /** 单张图片的字节上限（解码后）：与宿主 5 MiB 的图片上限对齐，超出才缩边重编码。 */
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -57,16 +58,16 @@ export interface EncodedImage {
 export function loadImage(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('这个文件读不出来'));
+    reader.onerror = () => reject(new Error(ut('chat.fileUnreadable')));
     reader.onload = () => {
       const url = typeof reader.result === 'string' ? reader.result : '';
       if (!url) {
-        reject(new Error('这个文件读不出来'));
+        reject(new Error(ut('chat.fileUnreadable')));
         return;
       }
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('这个文件解不出图片'));
+      img.onerror = () => reject(new Error(ut('chat.notImage')));
       img.src = url;
     };
     reader.readAsDataURL(file);
@@ -120,7 +121,7 @@ export function encodeCanvas(canvas: HTMLCanvasElement): EncodedImage {
       return { base64, mediaType: 'image/jpeg', bytes, width, height, resized: true, previewUrl };
     }
   }
-  throw new Error('无法压到预算内');
+  throw new Error(ut('chat.overBudget'));
 }
 
 /**
@@ -134,7 +135,7 @@ export function encodeCanvas(canvas: HTMLCanvasElement): EncodedImage {
  */
 export async function encodeImageFile(file: File): Promise<EncodedImage> {
   const mediaType = imageMediaTypeOf(file);
-  if (!mediaType) throw new Error('不是可发送的图片');
+  if (!mediaType) throw new Error(ut('chat.notSendable'));
   const img = await loadImage(file);
   const width = img.naturalWidth || img.width;
   const height = img.naturalHeight || img.height;

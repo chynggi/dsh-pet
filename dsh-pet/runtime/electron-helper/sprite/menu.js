@@ -8,7 +8,8 @@
 'use strict';
 
 // 菜单首项文案随宿主形态变：桌面应用唤起主窗口，独立模式打开本机 AI 设置页，web 宿主打开站点。
-const OPEN_LABEL = { desktop: '打开软件', standalone: '打开 AI 设置', web: '打开网站' };
+// 文案键在 shared 的 ui-text（menu.open*），弹菜单时按当前语言取。
+const OPEN_LABEL_KEY = { desktop: 'menu.openDesktop', standalone: 'menu.openStandalone', web: 'menu.openWeb' };
 
 /** 睡觉拒绝台词的气泡时长（ms）：比默认 10s 略短，它只是「被打扰了」的一句回绝。 */
 const SLEEP_REFUSE_BUBBLE_MS = 8000;
@@ -25,18 +26,18 @@ Object.assign(PetSprite.prototype, {
     // 顺序：打开软件 / 余额 / 待办 / 碎碎念 / 对话 / 配图 / 睡觉 → 动作树 → 显示位置 / 重载配置 / 回到初始位置。
     const tools = [
       {
-        label: OPEN_LABEL[OPEN_TARGET],
+        label: S.ut(OPEN_LABEL_KEY[OPEN_TARGET]),
         action: 'open-site',
-        hint: OPEN_SHORTCUT_HINT,
+        hint: openShortcutHint(),
       },
       // 「查看余额」无条件显示：关了 balanceEnabled 的宠物也能点，手动请求不受开关限制，点了一定给答复。
       { label: S.MENU_LABELS['show-balance'], action: 'show-balance' },
       // 「查询天气」与余额同一类：宿主强制刷新并写 sections.env，气泡由 /state 驱动。
       { label: S.MENU_LABELS['show-environment'], action: 'show-environment' },
       // 「待办事项」是待办面板的唯一入口（单击宠物不再弹面板），排在余额之后。
-      { label: S.MENU_LABELS.todo, action: 'todo', hint: S.TODO_HOTKEY_HINT },
+      { label: S.MENU_LABELS.todo, action: 'todo', hint: S.todoHotkeyHint() },
       { label: S.MENU_LABELS.whisper, action: 'whisper' },
-      { label: S.MENU_LABELS.chat, action: 'chat', hint: S.CHAT_HOTKEY_HINT },
+      { label: S.MENU_LABELS.chat, action: 'chat', hint: S.chatHotkeyHint() },
     ];
     // 「配图」：与浏览器端同一份分支（纳入对话的配图 / 其他），点一张就用它说一句；没有可用图时
     // 返回 null，整项不出现。数据来自拍平层吹入的条目级字段（this.pet.memes / chatImageEnabled /
@@ -48,8 +49,8 @@ Object.assign(PetSprite.prototype, {
     // 排在「配图」之后、动作树之前（与浏览器端的菜单同一排法）。
     // 该条目没配 animations.sleep 就整项不出现——与配置注释「不写 = 没有睡觉功能」一致。
     if (Array.isArray(this.animations.sleep) && this.animations.sleep.length > 0) {
-      if (this.sleeping) tools.push({ label: '起来', action: 'wake', hint: S.SLEEP_HOTKEY_HINT });
-      else tools.push({ label: '睡觉', action: 'sleep', hint: S.SLEEP_HOTKEY_HINT });
+      if (this.sleeping) tools.push({ label: S.ut('menu.doWake'), action: 'wake', hint: S.sleepHotkeyHint() });
+      else tools.push({ label: S.ut('menu.doSleep'), action: 'sleep', hint: S.sleepHotkeyHint() });
     }
     // 动作树之后是维护类：显示位置 → 重载配置 → 回到初始位置。
     const tail = [
@@ -259,10 +260,10 @@ Object.assign(PetSprite.prototype, {
   /** 截一帧（主进程取宠物所在屏）；形状与浏览器侧 EncodedImage 一致，拿不到就抛给调用方决定。 */
   async captureEncoded() {
     if (!window.petBridge || typeof window.petBridge.captureScreen !== 'function') {
-      throw new Error('当前环境不支持截屏');
+      throw new Error(S.ut('chat.captureUnsupported'));
     }
     const shot = await window.petBridge.captureScreen();
-    if (!shot) throw new Error('没有取到屏幕画面');
+    if (!shot) throw new Error(S.ut('desktop.noScreen'));
     return {
       base64: shot.data,
       mediaType: shot.mediaType,
@@ -280,7 +281,7 @@ Object.assign(PetSprite.prototype, {
     try {
       encoded = await this.captureEncoded();
     } catch (error) {
-      const reason = '截屏失败：' + (error && error.message ? error.message : error);
+      const reason = S.ut('chat.captureFailed', { message: error && error.message ? error.message : String(error) });
       if (this.chatMount) {
         this.chatMount.flash(reason);
         return;

@@ -5,7 +5,7 @@
  * @module dsh-pet/src/client/pet/card/entry
  */
 import {
-  CHAT_HOTKEY_HINT,
+  chatHotkeyHint,
   createHearHold,
   isCaptureHotkey,
   mountChatDialog,
@@ -14,8 +14,8 @@ import {
 } from '../../../shared/chat/index.ts';
 import { captureDisplayFrame } from '../../../shared/chat/capture.ts';
 import { displayOfHotkey } from '../../../shared/display-hotkey.ts';
-import { SLEEP_HOTKEY_HINT, isSleepHotkey } from '../../../shared/sleep-hotkey.ts';
-import { TODO_HOTKEY_HINT, isTodoHotkey } from '../../../shared/todo/hotkey.ts';
+import { isSleepHotkey, sleepHotkeyHint } from '../../../shared/sleep-hotkey.ts';
+import { isTodoHotkey, todoHotkeyHint } from '../../../shared/todo/hotkey.ts';
 import type { PetDisplay } from '../../../shared/types.ts';
 import { bindOpenChat } from './open-chat.ts';
 import { registerPetChatHandle } from './registry.ts';
@@ -40,6 +40,7 @@ import type { Drag } from '../motion/drag.ts';
 import type { MenuActions } from '../menu-actions.ts';
 import type { RuntimePet } from '../types.ts';
 import type * as ReactNS from 'react';
+import { ut } from '../../../shared/ui-text.ts';
 
 /** 注入的 react 能力。 */
 export interface CardEntryRuntime {
@@ -204,7 +205,7 @@ export function createCardEntry(rt: CardEntryRuntime) {
       try {
         encoded = await captureDisplayFrame();
       } catch (error) {
-        const reason = '截屏失败：' + (error instanceof Error ? error.message : String(error));
+        const reason = ut('chat.captureFailed', { message: error instanceof Error ? error.message : String(error) });
         const opened = chatRef.current;
         if (opened !== null) {
           opened.flash(reason);
@@ -242,12 +243,14 @@ export function createCardEntry(rt: CardEntryRuntime) {
     const toggleSleepRef = useRef<() => void>(() => {});
     toggleSleepRef.current = () => {
       const asleep = live.current.flow?.sleeping() ?? false;
-      runMenuAction(asleep ? { label: '起来', action: 'wake' } : { label: '睡觉', action: 'sleep' });
+      runMenuAction(
+        asleep ? { label: ut('menu.doWake'), action: 'wake' } : { label: ut('menu.doSleep'), action: 'sleep' },
+      );
     };
     // 数字键切显示位置：与右键「显示位置」子菜单同一条动作派发（写 display 配置，宿主重启生效）。
     const switchDisplayRef = useRef<(display: PetDisplay) => void>(() => {});
     switchDisplayRef.current = (display) => {
-      runMenuAction({ label: '显示位置', action: 'set-display', display });
+      runMenuAction({ label: MENU_LABELS.display, action: 'set-display', display });
     };
     // 按住说话的按下/松开同样每次渲染都新建闭包；状态机只建一次，只能经 ref 取最新的那两个。
     const startChatHearRef = useRef<() => void>(startChatHear);
@@ -351,16 +354,16 @@ export function createCardEntry(rt: CardEntryRuntime) {
       const asleep = live.current.flow?.sleeping() ?? false;
       const canSleep = (cfgRef.current.animations.sleep ?? []).length > 0;
       const sleepItem: MenuNode = asleep
-        ? { label: '起来', action: 'wake', hint: SLEEP_HOTKEY_HINT }
-        : { label: '睡觉', action: 'sleep', hint: SLEEP_HOTKEY_HINT };
+        ? { label: ut('menu.doWake'), action: 'wake', hint: sleepHotkeyHint() }
+        : { label: ut('menu.doSleep'), action: 'sleep', hint: sleepHotkeyHint() };
       // 顺序与桌面端同一排法：余额 / 待办 / 碎碎念 / 对话 / 配图 / 睡觉 → 动作树 → 显示位置 / 回到初始位置。
       // 桌面专属的两项（打开软件、重载配置）在网页端没有对应动作，不出现。
       const tools: MenuNode[] = [
         { label: MENU_LABELS['show-balance'], action: 'show-balance' },
         { label: MENU_LABELS['show-environment'], action: 'show-environment' },
-        { label: MENU_LABELS.todo, action: 'todo', hint: TODO_HOTKEY_HINT },
+        { label: MENU_LABELS.todo, action: 'todo', hint: todoHotkeyHint() },
         { label: MENU_LABELS.whisper, action: 'whisper' },
-        { label: MENU_LABELS.chat, action: 'chat', hint: CHAT_HOTKEY_HINT },
+        { label: MENU_LABELS.chat, action: 'chat', hint: chatHotkeyHint() },
         ...(memes ? [memes] : []),
         ...(canSleep ? [sleepItem] : []),
       ];

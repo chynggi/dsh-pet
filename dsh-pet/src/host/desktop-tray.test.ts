@@ -34,6 +34,8 @@ function harness(options: {
   isBridge?: boolean;
   canQuit?: boolean;
   pets?: Array<Record<string, unknown>>;
+  /** 宿主 /state 里记着的界面语言；不给就是没人上报过。 */
+  lang?: string;
 }) {
   const requests: string[] = [];
   const bodies: string[] = [];
@@ -62,6 +64,12 @@ function harness(options: {
       if (body !== undefined) bodies.push(body);
       if (url.endsWith('/config')) {
         return { status: 200, body: JSON.stringify({ main: { pets: options.pets ?? [] } }) };
+      }
+      if (url.endsWith('/state') && options.lang !== undefined) {
+        return {
+          status: 200,
+          body: JSON.stringify({ sections: { locale: { counter: 1, data: { lang: options.lang } } } }),
+        };
       }
       if (url.endsWith('/quit')) {
         return { status: 200, body: JSON.stringify({ canQuit: options.canQuit === true }) };
@@ -124,6 +132,20 @@ describe('createTray —— 勾选与点击', () => {
         `display=${from} 应写成 ${to}（浏览器位保持不动）`,
       );
     }
+  });
+});
+
+describe('createTray —— 文案语言', () => {
+  test('宿主记着 ko：自启与退出项用韩文', async () => {
+    const { tray, menus } = harness({ appMode: true, lang: 'ko', pets: [{ label: 'a', id: 'a', display: 'both' }] });
+    await tray.start();
+    assert.ok(lastMenu(menus).some((item) => item.label === '종료'));
+  });
+
+  test('没人上报过：回落中文', async () => {
+    const { tray, menus } = harness({ appMode: true, pets: [{ label: 'a', id: 'a', display: 'both' }] });
+    await tray.start();
+    assert.ok(lastMenu(menus).some((item) => item.label === '退出'));
   });
 });
 

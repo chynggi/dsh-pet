@@ -6,6 +6,7 @@
  * @module dsh-pet/src/shared/chat/capture
  */
 import { type EncodedImage, encodeCanvas } from './encode.ts';
+import { ut } from '../ui-text.ts';
 
 /** 等到视频真正有尺寸。 */
 function waitForFrame(video: HTMLVideoElement): Promise<void> {
@@ -23,7 +24,7 @@ function waitForFrame(video: HTMLVideoElement): Promise<void> {
  */
 export async function captureDisplayFrame(): Promise<EncodedImage> {
   const media = navigator.mediaDevices;
-  if (!media || typeof media.getDisplayMedia !== 'function') throw new Error('当前环境不支持截屏');
+  if (!media || typeof media.getDisplayMedia !== 'function') throw new Error(ut('chat.captureUnsupported'));
   const stream = await media.getDisplayMedia({ video: true, audio: false });
   try {
     const video = document.createElement('video');
