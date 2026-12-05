@@ -9,6 +9,7 @@ import { en } from './en.ts';
 import { es } from './es.ts';
 import { fr } from './fr.ts';
 import { ja } from './ja.ts';
+import { ko } from './ko.ts';
 import { pt } from './pt.ts';
 import { ru } from './ru.ts';
 import { zh } from './zh.ts';
@@ -17,7 +18,7 @@ import { zh } from './zh.ts';
 export const NS = 'pet.config';
 
 /** 按宿主语言 id 汇总的字典，整包交给 `ctx.locale.register`。 */
-export const dicts = { zh, en, ja, es, fr, de, ru, pt };
+export const dicts = { zh, en, ja, ko, es, fr, de, ru, pt };
 
 export { zh } from './zh.ts';
 export type { Key } from './zh.ts';
