@@ -12,6 +12,7 @@ import { warnOnce } from './constants.ts';
 import type { ConfigPaths } from './constants.ts';
 import { effectiveUserFile, readJsonc } from './jsonc.ts';
 import { mergeEntry, packBase } from './merge.ts';
+import { localizeDefaults } from './localize.ts';
 
 /**
  * 老用户一次性迁移：main-config.json → main-config.jsonc（重命名，内容一字不动）。
@@ -71,8 +72,10 @@ export function readPetConfigEntry(
  * 每个条目都是原文件结构且字段已填满，消费端直接读；每次调用重新读文件，改配置即刻生效。
  */
 export function readAllConfig(paths: ConfigPaths): Record<string, Record<string, unknown>> {
-  const base = readJsonc(paths.defaultFile);
-  if (!base) throw new Error('dsh-pet: 内置默认配置缺失或解析失败（安装损坏）：' + paths.defaultFile);
+  const raw = readJsonc(paths.defaultFile);
+  if (!raw) throw new Error('dsh-pet: 内置默认配置缺失或解析失败（安装损坏）：' + paths.defaultFile);
+  // 内置默认的人设与台词按界面语言换成语言包里的那份；用户层照样整体覆盖（自定义优先）。
+  const base = localizeDefaults(raw, paths.defaultFile);
   const basePets = Array.isArray(base.pets) ? (base.pets as Record<string, unknown>[]) : [];
   const seenIds = new Set<string>();
   const out: Record<string, Record<string, unknown>> = {};

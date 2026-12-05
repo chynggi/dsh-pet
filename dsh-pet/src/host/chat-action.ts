@@ -5,6 +5,7 @@
  * 与 ./anim 分开：那边回答「/anim 该不该播、播哪个」，这边只服务对话这一条触发路径。
  * @module dsh-pet/src/host/chat-action
  */
+import { pt } from './prompt-text.ts';
 
 /**
  * 对话联动可用的动作：`animations.categories` 下全部动作（去重，保持配置顺序）。
@@ -39,11 +40,7 @@ export function chatActionNames(animations: unknown): string[] {
  * @param names - 可表演的动作名（{@link chatActionNames} 的结果）；空名单由调用方直接跳过。
  */
 export function actionInstruction(names: readonly string[]): string {
-  return (
-    '\n\n[动作] 回复结尾可选做一个动作给用户看，从下列清单里挑最贴合当前语境的：\n' +
-    names.map((name) => '- ' + name).join('\n') +
-    '\n挑中就在回复最后另起一行写 [动作:名称]（名称原样照抄）；没有合适的就完全不要写这个标记。'
-  );
+  return pt('chat.actionHead') + names.map((name) => '- ' + name).join('\n') + pt('chat.actionTail');
 }
 
 /**

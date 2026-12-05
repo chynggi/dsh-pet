@@ -27,6 +27,7 @@ import { resolveAsset } from '../http.ts';
 import { PollStateStore } from '../state.ts';
 import { WorkStatusStore } from '../work-status.ts';
 import type { StandaloneWhisperPolicy } from '../whisper-policy.ts';
+import { hostLang, hostLangFile, loadHostLang } from '../i18n.ts';
 
 /** 装配期需要的宿主上下文：只有 logger / effect / provide 三处能力。 */
 export interface HostSetupContext {
@@ -168,6 +169,9 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
 
   const petConfigDir = join(userRoot, 'pet');
 
+  // 界面语言：先按上次页面上报的那份开口（文件在用户主配置旁边），页面加载后再以 POST /locale 为准。
+  const hostLangLoaded = loadHostLang(hostLangFile(userConfigPath));
+
   // 配置路径集（readAllConfig 的唯一输入：内置默认 + 用户主配置 + 文件宠物目录）
   const configPaths: ConfigPaths = {
     defaultFile: join(PACKAGE_ROOT, 'assets', 'config.jsonc'),
@@ -201,6 +205,8 @@ export function createHostSetup(ctx: HostSetupContext): HostSetup {
   // 轮询状态（/state）：前端 1s 轮询的唯一数据源（余额 / 工作状态 / 通知 / 宠物说话）。
   // 所有写入走 state.writeSection / writePet（统一更新 counter）。
   const state = new PollStateStore();
+  // 读回了上次的语言就立刻放进快照：桌面 Helper 首拉即按它切文案，不必等页面上报。
+  if (hostLangLoaded) state.writeSection('locale', { lang: hostLang() });
 
   // 第三方右键菜单注册表：进程内存态，不落盘，重启即空。
   // 注册表写进 S 的 sections.menu；点击事件不进 S——它是触发不是状态，走 /menu/events 读取即消费。

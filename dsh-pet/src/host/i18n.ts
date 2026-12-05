@@ -4,10 +4,13 @@
  * 宿主不能 import src/shared（见 shared/index 的约束），这里自包含一份与 shared/i18n 同规则的实现：
  * 只认 zh（键集真源）与 ko，其余语言 id 回落 zh。
  * 语言来源：DSH 页面经 `POST /locale` 上报 locale 服务的当前语言；独立模式没有页面上报，
- * 启动时按环境变量 DSH_PET_LANG 或系统区域设定一次（见 standalone/context）。
+ * 宿主启动时先读回上次记下的语言（ui-lang.json，见 hostLangFile）；独立模式另按系统区域与 DSH_PET_LANG 设定（见 standalone/cli）。
  * 日志与内部错误不走这里，保持原文。
  * @module dsh-pet/src/host/i18n
  */
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 /** 支持的界面语言。 */
 export type HostLang = 'zh' | 'ko';
@@ -72,4 +75,47 @@ export function makeHostT<K extends string>(
  */
 export function pickHostLang<T>(byLang: { readonly zh: T; readonly ko?: T }): T {
   return (current === 'ko' ? byLang.ko : undefined) ?? byLang.zh;
+}
+
+/**
+ * 记住上次页面上报的语言的文件：放在用户主配置旁边，下次启动时宿主（与它拉起的桌面 Helper）
+ * 直接按它开口，不必等页面再报一次。
+ *
+ * @param userConfigPath - 用户主配置（main-config.jsonc）的路径。
+ * @returns 语言记录文件路径。
+ */
+export function hostLangFile(userConfigPath: string): string {
+  return join(dirname(userConfigPath), 'ui-lang.json');
+}
+
+/**
+ * 启动时读回上次的语言；文件不存在或坏了就不动当前语言。
+ *
+ * @param file - {@link hostLangFile} 给出的路径。
+ * @returns 是否读到了。
+ */
+export function loadHostLang(file: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    const lang = parsed && typeof parsed === 'object' ? (parsed as { lang?: unknown }).lang : undefined;
+    if (typeof lang !== 'string') return false;
+    setHostLang(lang);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 记下当前语言；写失败只影响下次启动的第一拍，不抛。
+ *
+ * @param file - {@link hostLangFile} 给出的路径。
+ */
+export function saveHostLang(file: string): void {
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ lang: current }), 'utf8');
+  } catch {
+    // 写不进去就算了：页面每次加载都会再报一次
+  }
 }

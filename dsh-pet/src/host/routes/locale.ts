@@ -6,7 +6,7 @@
  * @module dsh-pet/src/host/routes/locale
  */
 import { type RouteResult } from '../http.ts';
-import { hostLang, setHostLang } from '../i18n.ts';
+import { hostLang, hostLangFile, saveHostLang, setHostLang } from '../i18n.ts';
 import type { PetRouteDeps, RouteInput } from './types.ts';
 import { failResult, invalidJson, methodNotAllowed, okResult } from './result.ts';
 
@@ -38,6 +38,12 @@ function reportLocale(deps: PetRouteDeps, method: string, body: string | undefin
   const current = hostLang();
   // 首次上报也要写一次：桌面 Helper 晚于页面启动时，要能从快照里读到当前语言。
   if (changed || deps.state.read().sections.locale.data === null) deps.state.writeSection('locale', { lang: current });
-  if (changed) deps.log.info('[dsh-pet] 界面语言 → ' + current + '（页面上报 ' + lang + '）');
+  if (changed) {
+    deps.log.info('[dsh-pet] 界面语言 → ' + current + '（页面上报 ' + lang + '）');
+    saveHostLang(hostLangFile(deps.userConfigPath));
+    // 内置默认里的人设与台词随语言换（见 config/localize）：让浏览器重拉 /config，桌面 Helper 重建窗口。
+    deps.state.writeSection('config', {});
+    void deps.requestRestart();
+  }
   return okResult({ ok: true, lang: current });
 }

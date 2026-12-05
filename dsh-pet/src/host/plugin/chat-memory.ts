@@ -24,7 +24,7 @@ import { limitPool, matchMeme, pickMeme, readMemePool, type MemeEntry } from '..
 import { generateWhisper } from '../whisper.ts';
 import { createMemoryOrphans } from './memory-orphans.ts';
 import { configuredModel } from '../model-selection.ts';
-import { SLEEP_TALK_INSTRUCTION } from '../whisper.ts';
+import { sleepTalkInstruction } from '../whisper.ts';
 import { pickVoiceSurface, type VoiceTarget } from '../surface.ts';
 import type { HostSetup } from './setup.ts';
 import type { HostContext } from './context.ts';
@@ -322,7 +322,7 @@ export function createChatMemory(deps: ChatMemoryInput) {
     const result = await generateWhisper(ctx, {
       system,
       preferred: configuredModel(found.conf, 'whisperModel'),
-      instruction: SLEEP_TALK_INSTRUCTION,
+      instruction: sleepTalkInstruction(),
     });
     if (!result.ok) {
       log.warn(

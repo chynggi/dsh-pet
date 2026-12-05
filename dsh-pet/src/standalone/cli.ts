@@ -115,11 +115,13 @@ async function run(logger: StandaloneLogger, options: { port: number }): Promise
   process.on('SIGINT', () => requestShutdown('SIGINT'));
   process.on('SIGTERM', () => requestShutdown('SIGTERM'));
 
-  // 独立模式没有 DSH 页面上报语言：按 DSH_PET_LANG 或系统区域定一次（只认 zh / ko，其余回落 zh）。
-  setHostLang(process.env.DSH_PET_LANG || Intl.DateTimeFormat().resolvedOptions().locale);
+  // 独立模式没有 DSH 页面上报语言：先按系统区域定一次；apply 里会读回 DSH 记下的上次语言（有就以它为准），
+  // 显式设了 DSH_PET_LANG 则最后以它为准（只认 zh / ko，其余回落 zh）。
+  setHostLang(Intl.DateTimeFormat().resolvedOptions().locale);
 
   // 这一句里注册路由表、状态仓与桌面 Helper（含 bridge 管道）。
   apply(context.ctx);
+  if (process.env.DSH_PET_LANG) setHostLang(process.env.DSH_PET_LANG);
 
   let pets: Record<string, unknown>[] = [];
   let merged: Record<string, Record<string, unknown>> = {};

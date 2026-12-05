@@ -15,6 +15,7 @@ import { PET_CALL_IDENTITY, PET_WHISPER_PURPOSE, noTextReason } from './llm-call
 import { supportsReasoningOff } from './llm-reasoning.ts';
 import { defaultLog } from './log-file.ts';
 import { modelCandidates, modelLabel, type ModelRef } from './model-selection.ts';
+import { pt } from './prompt-text.ts';
 
 /** 生成失败原因（与 shared/whisper.ts 的 WhisperState 失败分支同构）。 */
 export type WhisperGenerateResult =
@@ -24,14 +25,11 @@ export type WhisperGenerateResult =
 /** 单次生成超时（ms）：碎碎念不需要长输出，30s 足够。 */
 const TIMEOUT_MS = 30_000;
 
-/** 碎碎念指令：纯文本（没有配图时的原样请求）。 */
-const USER_TEXT = '随便说一句日常碎碎念，一句就好，20 字以内。';
-
-/** 梦话指令：睡觉期间嘟囔一句。与碎碎念指令同属「功能指令」，不进配置（配置里只有人设）。 */
-const SLEEP_TALK_TEXT = '你正在睡觉，随便嘟囔一句梦话，一句就好，20 字以内；含糊、半梦半醒，不要清醒地回应任何人。';
-
-/** 梦话指令的对外出口：调用方传进 generateWhisper 的 instruction，避免再抄一份文案。 */
-export const SLEEP_TALK_INSTRUCTION = SLEEP_TALK_TEXT;
+/**
+ * 梦话指令（按界面语言取）：睡觉期间嘟囔一句。与碎碎念指令同属「功能指令」，不进配置（配置里只有人设）。
+ * 调用方传进 generateWhisper 的 instruction，避免再抄一份文案。
+ */
+export const sleepTalkInstruction = (): string => pt('whisper.sleepTalk');
 
 /**
  * 碎碎念指令：带表情包时要求模型配合作画说一句。
@@ -41,15 +39,7 @@ export const SLEEP_TALK_INSTRUCTION = SLEEP_TALK_TEXT;
  * 交模型选只能盲选，还多一层幻觉风险。
  */
 function userTextWithMeme(meme: { name: string; desc: string }): string {
-  return (
-    '随便说一句日常碎碎念，一句就好，20 字以内。\n' +
-    '这次会配一张表情包一起显示，图的内容是：' +
-    meme.name +
-    '（' +
-    meme.desc +
-    '）。\n' +
-    '请让这句话和这张图的情绪/场景自然契合，像是配合画面说出来的；不要描述画面本身。'
-  );
+  return pt('whisper.withMeme', { name: meme.name, desc: meme.desc });
 }
 
 /** 一次生成请求：人设必填，其余可选。参数改对象是为了不再往函数签名上挂第 5 个参数。 */
@@ -60,7 +50,7 @@ export interface WhisperRequest {
   meme?: { name: string; desc: string };
   /** 条目单独指定的模型（whisperModel）；缺省 / 留空 = 只用当前对话的模型。 */
   preferred?: ModelRef;
-  /** 功能指令（梦话传 SLEEP_TALK_INSTRUCTION）；缺省 = 碎碎念指令。 */
+  /** 功能指令（梦话传 sleepTalkInstruction()）；缺省 = 碎碎念指令。 */
   instruction?: string;
 }
 
@@ -125,7 +115,10 @@ async function generateWith(
     messages: [
       createUserMessage({
         content: [
-          { type: 'text', text: request.instruction ?? (request.meme ? userTextWithMeme(request.meme) : USER_TEXT) },
+          {
+            type: 'text',
+            text: request.instruction ?? (request.meme ? userTextWithMeme(request.meme) : pt('whisper.user')),
+          },
         ],
         source: { kind: 'user' },
       }),
