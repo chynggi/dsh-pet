@@ -5,6 +5,7 @@
 import type { BalancePoll } from './balance-poll.ts';
 import type { PetLookup } from './pet-lookup.ts';
 import type { HostContext } from './context.ts';
+import { ht } from '../host-text.ts';
 
 /** 余额命令的输入。 */
 export type CommandBalanceInput = {
@@ -33,7 +34,7 @@ export function registerBalanceCommand(deps: CommandBalanceInput): void {
             return { kind: 'error', text: sleepRefusalText(String(visible[0].id ?? '')) };
           }
           void refreshBalance(true); // manual：命令是用户主动敲的
-          return { kind: 'success', text: '已触发桌宠余额显示' };
+          return { kind: 'success', text: ht('cmd.balanceShown') };
         },
       }),
     'dsh-pet: /balance command',

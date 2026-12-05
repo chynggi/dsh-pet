@@ -5,6 +5,7 @@
 import type { BalancePoll } from './balance-poll.ts';
 import type { ChatMemory } from './chat-memory.ts';
 import type { HostContext } from './context.ts';
+import { ht } from '../host-text.ts';
 
 /** 桌宠选择命令的输入。 */
 export type CommandPetInput = {
@@ -40,33 +41,30 @@ export function registerPetCommand(deps: CommandPetInput): void {
             const found = eff.find((p) => String(p.id) === cur);
             return {
               kind: 'success',
-              text: '当前桌宠：' + (found ? petDisplayName(found) : cur || '（无可交互桌宠）'),
+              text: ht('cmd.currentPet', { name: found ? petDisplayName(found) : cur || ht('cmd.noPet') }),
             };
           }
           const byId = eff.find((p) => String(p.id) === arg);
           if (byId) {
             setActivePetId(String(byId.id));
-            return { kind: 'success', text: '已选择桌宠：' + petDisplayName(byId) };
+            return { kind: 'success', text: ht('cmd.selectedPet', { name: petDisplayName(byId) }) };
           }
           const byName = eff.filter((p) => petDisplayName(p) === arg);
           if (byName.length === 1) {
             setActivePetId(String(byName[0].id));
-            return { kind: 'success', text: '已选择桌宠：' + petDisplayName(byName[0]) };
+            return { kind: 'success', text: ht('cmd.selectedPet', { name: petDisplayName(byName[0]) }) };
           }
           if (byName.length > 1) {
             return {
               kind: 'error',
-              text:
-                '「' +
-                arg +
-                '」有 ' +
-                byName.length +
-                ' 只桌宠（id：' +
-                byName.map((p) => String(p.id)).join('、') +
-                '），请用 id 指定',
+              text: ht('cmd.ambiguousPet', {
+                arg,
+                count: byName.length,
+                ids: byName.map((p) => String(p.id)).join(ht('cmd.idSeparator')),
+              }),
             };
           }
-          return { kind: 'error', text: '找不到桌宠「' + arg + '」（id 或名字都行；/pet 回车可打开选择框）' };
+          return { kind: 'error', text: ht('cmd.petNotFound', { arg }) };
         },
       }),
     'dsh-pet: /pet command',

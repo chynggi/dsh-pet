@@ -10,6 +10,7 @@
  */
 import { resolveBalanceProvider } from './registry.ts';
 import { DEFAULT_BALANCE_TIMEOUT_MS, type AccountBalanceSnapshot, type BalanceResult } from './types.ts';
+import { ht } from '../host-text.ts';
 
 export {
   listBalanceProviders,
@@ -58,10 +59,11 @@ export async function queryBalance(
   let key = '';
   if (credential?.mode === 'ref') {
     const resolved = await resolveKey(credential.ref);
-    if (!resolved) return failed(provider, 'credential-missing', '缺少凭证 ' + credential.ref);
+    if (!resolved)
+      return failed(provider, 'credential-missing', ht('balance.missingCredential', { ref: credential.ref }));
     key = resolved;
   } else if (credential?.mode === 'none' && !resolveAccount) {
-    return failed(provider, 'credential-missing', '缺少账号服务（' + provider + '）');
+    return failed(provider, 'credential-missing', ht('balance.missingAccount', { provider }));
   }
   // 只有账号路由能拿到账号查询：其余路由即使调用方传了也不转发，避免顺手读到用户账号余额。
   const account = credential?.mode === 'none' ? resolveAccount : undefined;
@@ -71,7 +73,7 @@ export async function queryBalance(
   try {
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(
-        () => reject(new Error('余额查询超时（' + Math.round(budgetMs / 1000) + ' 秒），请稍后重试')),
+        () => reject(new Error(ht('balance.timeout', { seconds: Math.round(budgetMs / 1000) }))),
         budgetMs,
       );
       timer.unref();

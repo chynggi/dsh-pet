@@ -37,6 +37,7 @@ import {
   type ChatTurn,
   type RecallRequest,
 } from '../chat-memory-provider.ts';
+import { ht } from '../host-text.ts';
 
 /** 校验召回补丁里的历史项：形状不对的整段丢弃，避免坏数据把生成打崩。 */
 function isChatTurn(value: unknown): value is ChatTurn {
@@ -435,7 +436,7 @@ export function createChatMemory(deps: ChatMemoryInput) {
     const expired: ChatGenerateResult = {
       ok: false,
       reason: 'generate-error',
-      message: `生成超时（${CHAT_TIMEOUT_MS}ms）`,
+      message: ht('chat.timeout', { ms: CHAT_TIMEOUT_MS }),
     };
     const deadline = new Promise<ChatGenerateResult>((resolve) => {
       signal.addEventListener('abort', () => resolve(expired), { once: true });

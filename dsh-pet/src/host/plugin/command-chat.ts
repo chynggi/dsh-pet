@@ -8,6 +8,7 @@ import type { BalancePoll } from './balance-poll.ts';
 import type { PetLookup } from './pet-lookup.ts';
 import type { HostSetup } from './setup.ts';
 import type { HostContext } from './context.ts';
+import { ht } from '../host-text.ts';
 
 /** 对话命令的输入。 */
 export type CommandChatInput = {
@@ -34,7 +35,7 @@ export function registerChatCommand(deps: CommandChatInput): void {
         input: { hint: '[消息]（留空 = 碎碎念）' },
         handler: ({ rawInput }: { rawInput: string }) => {
           const petId = resolveActivePetId();
-          if (!petId) return { kind: 'error', text: '没有可交互的桌宠' };
+          if (!petId) return { kind: 'error', text: ht('cmd.noInteractivePet') };
           // 睡觉：命令也是「手动打扰」，回拒绝台词而不是叫模型（省一次调用，也符合睡着不说话的设定）
           if (sleep.sleeping(petId)) return { kind: 'error', text: sleepRefusalText(petId) };
           const text = rawInput.trim();
@@ -42,10 +43,10 @@ export function registerChatCommand(deps: CommandChatInput): void {
             void publishWhisper(petId).catch((e: unknown) =>
               log.warn('[dsh-pet] 碎碎念异常：' + (e instanceof Error ? e.message : String(e))),
             );
-            return { kind: 'success', text: '已让桌宠碎碎念一句' };
+            return { kind: 'success', text: ht('cmd.whisperSent') };
           }
           if (text.length > CHAT_MESSAGE_LIMIT)
-            return { kind: 'error', text: `消息过长（限 ${CHAT_MESSAGE_LIMIT} 字）` };
+            return { kind: 'error', text: ht('cmd.tooLong', { limit: CHAT_MESSAGE_LIMIT }) };
           void chatWithPet(petId, text)
             .then((r) => {
               if (!r.ok) {
@@ -55,7 +56,7 @@ export function registerChatCommand(deps: CommandChatInput): void {
             // 生成链自己会把业务失败变成 ok:false，走到这里的是真异常（写盘/读配置抛）：
             // 不接住就是 unhandled rejection，Node 默认终止宿主进程。
             .catch((e: unknown) => log.warn('[dsh-pet] 对话异常：' + (e instanceof Error ? e.message : String(e))));
-          return { kind: 'success', text: '已发送，桌宠马上回应' };
+          return { kind: 'success', text: ht('cmd.chatSent') };
         },
       }),
     'dsh-pet: /chat command',

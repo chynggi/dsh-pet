@@ -27,6 +27,14 @@ import {
   TOOL_RULES,
   UNKNOWN_TOOL_LINE,
 } from './copy.ts';
+import {
+  COMMAND_COPY_KO,
+  COMMAND_FALLBACK_KO,
+  COMMAND_NAME_TOO_LONG_KO,
+  TOOL_COPY_KO,
+  UNKNOWN_TOOL_LINE_KO,
+} from './copy-ko.ts';
+import { pickHostLang } from '../i18n.ts';
 
 /**
  * 按外部给的键查表，只认自有属性。
@@ -57,11 +65,14 @@ function pwshDetail(args: Record<string, unknown> | null): string | null {
   // 子命令：命令名后面第一个「像子命令」的词（跳过开关与参数值）
   const subAt = tokens.findIndex((token, index) => index > nameAt && SUBCOMMAND_LIKE.test(token));
   const sub = subAt < 0 ? null : (tokens[subAt] as string).toLowerCase();
-  const lines = (sub === null ? undefined : own(COMMAND_COPY, `${lookup} ${sub}`)) ?? own(COMMAND_COPY, lookup);
+  const table = pickHostLang({ zh: COMMAND_COPY, ko: COMMAND_COPY_KO });
+  const lines = (sub === null ? undefined : own(table, `${lookup} ${sub}`)) ?? own(table, lookup);
   if (lines !== undefined) return clip(pickLine(lines));
   // 命令名本身太长（Get-NetTCPConnection 这种）→ 退回不带名字的兜底
-  if (Array.from(rawCmd).length > TARGET_DISPLAY_MAX) return clip(COMMAND_NAME_TOO_LONG);
-  return clip(fill(pickLine(COMMAND_FALLBACK), { cmd: rawCmd }));
+  if (Array.from(rawCmd).length > TARGET_DISPLAY_MAX) {
+    return clip(pickHostLang({ zh: COMMAND_NAME_TOO_LONG, ko: COMMAND_NAME_TOO_LONG_KO }));
+  }
+  return clip(fill(pickLine(pickHostLang({ zh: COMMAND_FALLBACK, ko: COMMAND_FALLBACK_KO })), { cmd: rawCmd }));
 }
 
 /**
@@ -78,9 +89,9 @@ export function toolDetailFromEvent(
   const args = parseArgs(event?.data?.arguments);
   // pwsh 走命令表（它没有「文件目标」，目标就是命令本身）
   if (name === 'pwsh') return pwshDetail(args);
-  const entry = own(TOOL_COPY, name);
+  const entry = own(pickHostLang({ zh: TOOL_COPY, ko: TOOL_COPY_KO }), name);
   // 未知工具：不猜参数，也不报工具名
-  if (entry === undefined) return clip(UNKNOWN_TOOL_LINE);
+  if (entry === undefined) return clip(pickHostLang({ zh: UNKNOWN_TOOL_LINE, ko: UNKNOWN_TOOL_LINE_KO }));
   const rule = own(TOOL_RULES, name);
   const line = pickLine(entry.lines);
   // workflow 这类整句不带对象的，直接给（不需要目标）

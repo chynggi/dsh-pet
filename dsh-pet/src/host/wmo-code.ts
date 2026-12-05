@@ -1,4 +1,5 @@
-/** WMO 天气码 → 中文短语；表里没有的码返回“未知天气”，不猜。 */
+/** WMO 天气码 → 中文 / 韩文短语；表里没有的码返回“未知天气”，不猜。 */
+import { hostLang } from './i18n.ts';
 
 /** 码 → 中文；只收 Open-Meteo 的 current / daily 会用到的那些码。 */
 const TEXT_BY_CODE: Record<number, string> = {
@@ -32,11 +33,44 @@ const TEXT_BY_CODE: Record<number, string> = {
   99: '强雷阵雨伴冰雹',
 };
 
+/** 码 → 韩文；码集与中文表一致。 */
+const TEXT_BY_CODE_KO: Record<number, string> = {
+  0: '맑음',
+  1: '대체로 맑음',
+  2: '구름 많음',
+  3: '흐림',
+  45: '안개',
+  48: '서리 안개',
+  51: '약한 이슬비',
+  53: '이슬비',
+  55: '강한 이슬비',
+  56: '어는 이슬비',
+  57: '강한 어는 이슬비',
+  61: '약한 비',
+  63: '비',
+  65: '강한 비',
+  66: '어는 비',
+  67: '강한 어는 비',
+  71: '약한 눈',
+  73: '눈',
+  75: '강한 눈',
+  77: '싸락눈',
+  80: '약한 소나기',
+  81: '소나기',
+  82: '강한 소나기',
+  85: '약한 소낙눈',
+  86: '강한 소낙눈',
+  95: '뇌우',
+  96: '우박을 동반한 뇌우',
+  99: '강한 우박을 동반한 뇌우',
+};
+
 /**
- * 天气码换中文。
+ * 天气码换当前界面语言的说法（zh / ko）。
  * @param code - WMO 4677 天气码。
  * @returns 对应说法；未收录的码返回“未知天气”。
  */
 export function wmoText(code: number): string {
-  return TEXT_BY_CODE[code] ?? '未知天气';
+  const ko = hostLang() === 'ko';
+  return (ko ? TEXT_BY_CODE_KO[code] : TEXT_BY_CODE[code]) ?? (ko ? '알 수 없는 날씨' : '未知天气');
 }
