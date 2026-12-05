@@ -7,6 +7,7 @@
  * @module dsh-pet/src/standalone/settings-page
  */
 import { CORNER_SET } from '../host/config/constants.ts';
+import { hostLang } from '../host/i18n.ts';
 import { EDGE_PROVIDER, EDGE_PROVIDER_ID } from '../host/voice/builtin-edge.ts';
 import { limitedVoiceId } from '../host/voice/types.ts';
 import { VOICES, DEFAULT_VOICE } from '../host/voice/voices.ts';
@@ -29,6 +30,8 @@ import { petsScript } from './settings-page/script/pets.ts';
 import { widgetsScript } from './settings-page/script/widgets.ts';
 import { settingsPage } from './settings-page/chrome.ts';
 import { settingsStyle } from './settings-page/style.ts';
+import { SETTINGS_PAGE_KO } from './settings-page/ko.ts';
+import { localizeHtml, localizeScript } from './settings-page/localize.ts';
 
 export { settingsPage, settingsStyle };
 
@@ -66,3 +69,20 @@ export const settingsScript = [
   'boot();',
   '})();',
 ].join('\n');
+
+/** 韩文版页面与脚本：第一次按 ko 取用时生成，之后复用。 */
+let koAssets: { page: string; script: string } | undefined;
+
+/**
+ * 按当前界面语言取设置页 HTML 与脚本（zh 为源码原文；ko 按 ./settings-page/ko 目录整段替换文案）。
+ *
+ * @returns 页面与脚本。
+ */
+export function localizedSettingsAssets(): { page: string; script: string } {
+  if (hostLang() !== 'ko') return { page: settingsPage, script: settingsScript };
+  koAssets ??= {
+    page: localizeHtml(settingsPage, SETTINGS_PAGE_KO).replace('<html lang="zh-CN">', '<html lang="ko">'),
+    script: localizeScript(settingsScript, SETTINGS_PAGE_KO),
+  };
+  return koAssets;
+}

@@ -8,7 +8,7 @@
 import { createRequestSecurity, rejectRequest, secureResponse, type RequestSecurity } from '../request-security.ts';
 import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
-import { settingsPage, settingsScript, settingsStyle } from '../settings-page.ts';
+import { localizedSettingsAssets, settingsStyle } from '../settings-page.ts';
 import { readChatPanelScript } from '../chat-panel-asset.ts';
 import { readSettingsIcon } from '../icon.ts';
 import { MAX_REQUEST_BYTES, MAX_SETTINGS_BYTES, boundedRequest } from '../request-body.ts';
@@ -62,9 +62,10 @@ function dispatch(
       queueMicrotask(() => options.onShutdown?.());
       return;
     }
+    const localized = localizedSettingsAssets();
     const assets: Record<string, readonly [string, string]> = {
-      '/standalone-ai/': [settingsPage, 'text/html'],
-      '/standalone-ai/settings.js': [settingsScript, 'text/javascript'],
+      '/standalone-ai/': [localized.page, 'text/html'],
+      '/standalone-ai/settings.js': [localized.script, 'text/javascript'],
       '/standalone-ai/settings.css': [settingsStyle, 'text/css'],
     };
     if (pathname === '/standalone-ai/icon.png') {
