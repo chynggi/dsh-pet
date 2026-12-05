@@ -53,6 +53,7 @@ dsh-pet의 호스트 쪽은 DSH 자체 웹 서비스에 **접두사 라우트 �
 | `POST /dsh-pet-7340/balance` | 잔액을 즉시 한 번 새로 고치고 말풍선 표시 |
 | `POST /dsh-pet-7340/environment` | **환경 조회**: 도시 + 날씨 |
 | `POST /dsh-pet-7340/page-visible` | 렌더러가 페이지 표시 여부를 보고(**내부 채널**) |
+| `POST /dsh-pet-7340/locale` | 렌더러가 DSH 화면 언어를 보고(**내부 채널**) |
 
 ## 4. 동작하게 하기
 

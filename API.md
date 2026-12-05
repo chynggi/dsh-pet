@@ -57,6 +57,7 @@ dsh-pet 的宿主半侧向 DSH 自己的 Web 服务注册了**一条前缀路由
 | `POST /dsh-pet-7340/balance` | 立即刷新一次余额并弹气泡 |
 | `POST /dsh-pet-7340/environment` | **查环境**：城市 + 天气 |
 | `POST /dsh-pet-7340/page-visible` | 渲染端上报页面是否可见（**内部通道**） |
+| `POST /dsh-pet-7340/locale` | 渲染端上报 DSH 界面语言（**内部通道**） |
 
 ## 四、让它做动作
 

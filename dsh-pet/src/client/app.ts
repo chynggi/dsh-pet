@@ -13,6 +13,7 @@ import { getStateSnapshot } from './state-service.ts';
 import { dicts, makePetConfigSection, NS, petBridge } from './settings.ts';
 import { initNotify } from './notify.ts';
 import { initVisibilityReport } from './visibility-report.ts';
+import { initLocaleReport } from './locale-report.ts';
 import { mountBaifan } from './baifan.ts';
 import { makeBaifanLayer } from './baifan/layer.ts';
 import { installCommandFaces, type CommandFace, type CommandUiLike } from './command-faces.ts';
@@ -79,6 +80,8 @@ export function makeFactory(): (require: (mod: string) => any) => any {
       // 侧栏对话的文案独立成命名空间：只覆盖对话面板，不与设置页字典混在一起。
       ctx.effect(() => ctx.locale.register(CHAT_NS, chatDicts), 'dsh-pet: chat dictionaries');
       const chatT = ctx.locale.bind(CHAT_NS);
+      // 界面语言：硬编码文案（菜单、气泡、待办…）按共享层语言取，这里跟着 DSH 的当前语言走并告诉宿主。
+      ctx.effect(() => initLocaleReport(ctx.locale), 'dsh-pet: locale sync');
 
       // 同页第三方插件可通过 Cordis 服务 petApi7340 读取本页宠物的实况、播放进度、最近一拍状态与菜单点击。
       // 只开读，控制仍走 HTTP，避免出现两条控制通道。

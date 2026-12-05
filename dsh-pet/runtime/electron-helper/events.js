@@ -469,6 +469,12 @@ function applyMenuLeaf(leaf) {
   for (const s of sprites) s.menuItems = items;
 }
 
+// 界面语言（sections.locale）：宿主转发 DSH 页面的当前语言；只切共享层的语言，文案在下次渲染时按它取。
+function applyLocaleLeaf(leaf) {
+  const data = leaf ? leaf.data : null;
+  if (data && typeof data.lang === 'string') S.setLang(data.lang);
+}
+
 /** 跑一拍 /state。返回 true = 按长轮询命中（宿主支持长轮询，可以立刻再请求）。 */
 async function pollStateOnce() {
   try {
@@ -485,6 +491,10 @@ async function pollStateOnce() {
       stateBaseline = S.flattenCounters(s); // 首拉：只记基线，不渲染（避免启动/重载时重放旧气泡）
       // 第三方菜单项是状态而不是事件：首拉就要装上，否则 helper 重启后要等下次注册才出现
       applyMenuLeaf(s.sections ? s.sections.menu : null);
+      // 界面语言同样是状态：首拉就要按宿主记着的语言切文案，不等下一次上报。
+      // 宿主还没收到过上报（独立模式没有 DSH 页面）时按系统语言，与宿主的独立模式口径一致。
+      if (s.sections && s.sections.locale && s.sections.locale.data) applyLocaleLeaf(s.sections.locale);
+      else S.setLang(navigator.language);
       // 睡觉同样是状态：helper 重启 / 重载配置后宿主仍记着它在睡，这里必须补一次；
       // 否则渲染端显示醒着，而宿主因「已在睡」不回写叶子，只能等宿主重启才恢复。
       for (const [petId, entry] of Object.entries((s && s.pets) || {})) {
@@ -498,6 +508,7 @@ async function pollStateOnce() {
       else if (change.path === 'sections.env') applyEnvLeaf(change.leaf);
       else if (change.path === 'sections.workStatus') applyWorkStatusLeaf(change.leaf);
       else if (change.path === 'sections.menu') applyMenuLeaf(change.leaf);
+      else if (change.path === 'sections.locale') applyLocaleLeaf(change.leaf);
       else if (change.path.startsWith('pets.') && change.path.endsWith('.say')) {
         // 宠物 id 允许含点号：按前缀/后缀切片，绝不 split('.')
         applySayLeaf(change.path.slice('pets.'.length, -'.say'.length), change.leaf);

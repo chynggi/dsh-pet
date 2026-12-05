@@ -24,6 +24,7 @@ import { configPathsFor, describePets, isDesktopVisible, parseArgs, USAGE } from
 import { listenStandaloneServer } from './server.ts';
 import { serviceLabel } from './services.ts';
 import { ROUTE_SEGMENT } from '../shared/constants.ts';
+import { setHostLang } from '../host/i18n.ts';
 
 /** 启动独立模式：先起服务拿到端口，再 apply。 */
 async function run(logger: StandaloneLogger, options: { port: number }): Promise<void> {
@@ -113,6 +114,9 @@ async function run(logger: StandaloneLogger, options: { port: number }): Promise
   forwardShutdown = (reason) => requestShutdown(reason);
   process.on('SIGINT', () => requestShutdown('SIGINT'));
   process.on('SIGTERM', () => requestShutdown('SIGTERM'));
+
+  // 独立模式没有 DSH 页面上报语言：按 DSH_PET_LANG 或系统区域定一次（只认 zh / ko，其余回落 zh）。
+  setHostLang(process.env.DSH_PET_LANG || Intl.DateTimeFormat().resolvedOptions().locale);
 
   // 这一句里注册路由表、状态仓与桌面 Helper（含 bridge 管道）。
   apply(context.ctx);

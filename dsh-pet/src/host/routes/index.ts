@@ -18,6 +18,7 @@ import { handleDesktopRoutes } from './desktop.ts';
 import { handleEnvironmentRoutes } from './environment.ts';
 import { handleFocusBrowserRoutes } from './focus-browser.ts';
 import { handleInteractionRoutes } from './interaction.ts';
+import { handleLocaleRoutes } from './locale.ts';
 import { handleMenuRoutes } from './menu.ts';
 import { handleMemoryRoutes } from './memory.ts';
 import { handleMotionRoutes } from './motion.ts';
@@ -41,6 +42,7 @@ const HANDLERS: readonly RouteHandler[] = [
   handleStateRoutes,
   handleSessionRoutes,
   handleVisibilityRoutes,
+  handleLocaleRoutes,
   handleBalanceRoutes,
   handleEnvironmentRoutes,
   handleInteractionRoutes,

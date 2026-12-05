@@ -345,6 +345,58 @@ paths:
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
 
+  /dsh-pet-7340/locale:
+    post:
+      tags: [Action]
+      operationId: reportLocale
+      summary: 上报 DSH 页面的界面语言
+      description: |
+        页面把 DSH locale 服务的当前语言（`ctx.locale.getLocale().active`）报给宿主；
+        宿主据此切换自己生成的文案（气泡、提醒、提示词），并写进 `/state` 的 `sections.locale`，
+        桌面 Helper 跟着切。
+
+        - 只认 `zh` 与 `ko`（`ko`、`ko-KR` 等一律归为 `ko`），其余语言回落 `zh`。
+        - 语言没变化时不重写 `sections.locale`；首次上报即便没变化也写一次。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lang]
+              properties:
+                lang:
+                  type: string
+                  maxLength: 35
+                  description: DSH 的语言 id（如 `ko`、`zh`、`en`）。
+      responses:
+        "200":
+          description: |
+            已写入，返回归一后的生效语言。
+
+            `lang` 不是非空字符串 → 同样是 `200` + `{ "ok": false, "reason": "bad-request", ... }`。
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [ok, lang]
+                    properties:
+                      ok:
+                        const: true
+                      lang:
+                        type: string
+                        enum: [zh, ko]
+                  - $ref: "#/components/schemas/FailureResponse"
+        "400":
+          description: "请求体不是合法 JSON（`reason: invalid-json`）。"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FailureResponse"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+
   /dsh-pet-7340/balance:
     post:
       tags: [Action]
@@ -3900,6 +3952,22 @@ components:
               $ref: "#/components/schemas/ConfigLeaf"
             focusSession:
               $ref: "#/components/schemas/FocusSessionLeaf"
+            locale:
+              type: object
+              description: "界面语言叶子（`POST /locale` 写入）；`data` 为 `{ lang: 'zh' | 'ko' }`，没人上报过时为 `null`。"
+              required: [counter, data]
+              properties:
+                counter:
+                  type: number
+                data:
+                  oneOf:
+                    - type: "null"
+                    - type: object
+                      required: [lang]
+                      properties:
+                        lang:
+                          type: string
+                          enum: [zh, ko]
         pets:
           type: object
           description: 每只宠物各自一份；键是宠物 id（**可含点号，勿切分**）

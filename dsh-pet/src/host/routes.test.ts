@@ -219,6 +219,7 @@ describe('/state + /balance —— 轮询统一状态与余额动作端点', () 
       'config',
       'env',
       'focusSession',
+      'locale',
       'menu',
       'notify',
       'workStatus',
